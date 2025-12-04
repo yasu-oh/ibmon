@@ -94,45 +94,45 @@ def draw_main_screen(stdscr, metrics, update_interval):
     """TUI画面を描画"""
     # 画面クリア
     stdscr.clear()
-    
+
     # 画面サイズ取得
     height, width = stdscr.getmaxyx()
-    
+
     # ヘッダー
     stdscr.addstr(0, 0, "InfiniBand Traffic Monitor", curses.A_BOLD | curses.A_REVERSE)
     stdscr.addstr(1, 0, f"Update interval: {update_interval}s")
     stdscr.addstr(2, 0, "=" * width)
-    
+
     # ヘッダー行
     header = "LID         Port  TX Bytes     RX Bytes     TX GB/s      RX GB/s"
     stdscr.addstr(4, 0, header, curses.A_BOLD)
     stdscr.addstr(5, 0, "-" * len(header))
-    
+
     # データ行
     row = 6
     for lid, ports in metrics.items():
         if lid == "last_update":
             continue
-            
+
         for port, counters in ports.items():
             tx_bytes = counters.get("PortXmitBytes", 0)
             rx_bytes = counters.get("PortRcvBytes", 0)
             tx_gbps = counters.get("PortXmitGB/s", 0)
             rx_gbps = counters.get("PortRcvGB/s", 0)
-            
+
             line = f"{lid:<10}  {port:<5}  {format_bytes(tx_bytes):<12}  {format_bytes(rx_bytes):<12}  {tx_gbps:<10.3f}  {rx_gbps:<10.3f}"
             stdscr.addstr(row, 0, line)
             row += 1
-            
+
             if row >= height - 3:
                 break
         if row >= height - 3:
             break
-    
+
     # フッター
     stdscr.addstr(height-2, 0, "Press 'q' to quit", curses.A_REVERSE)
     stdscr.addstr(height-1, 0, "Note: This is a **Rough** traffic monitor for Infiniband, the bw below may be bigger than real bw")
-    
+
     # 画面更新
     stdscr.refresh()
 
@@ -141,29 +141,29 @@ def main(stdscr):
     curses.curs_set(0)  # カーソルを非表示
     stdscr.nodelay(0)   # ブロッキング入力
     stdscr.timeout(100) # 100ms待機
-    
+
     # 色の設定
     if curses.has_colors():
         curses.start_color()
         curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_BLACK)
         curses.init_pair(2, curses.COLOR_CYAN, curses.COLOR_BLACK)
         curses.init_pair(3, curses.COLOR_YELLOW, curses.COLOR_BLACK)
-    
+
     logging.root.setLevel(logging.INFO)
     update_interval = 1 if len(sys.argv) == 1 else int(sys.argv[1]) # default is 1s
 
     init_metric()
-    
+
     try:
         while True:
             update_metric()
             draw_main_screen(stdscr, metrics, update_interval)
-            
+
             # キー入力処理
             key = stdscr.getch()
             if key == ord('q'):
                 break
-            
+
             # 更新間隔を待機
             start_time = time.time()
             while time.time() - start_time < update_interval:
@@ -172,7 +172,7 @@ def main(stdscr):
                 if key == ord('q'):
                     return  # 終了処理
                 time.sleep(0.1)
-            
+
     except KeyboardInterrupt:
         pass
     except Exception as e:
